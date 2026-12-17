@@ -1,0 +1,14 @@
+# Secrets
+backend_php/config.php
+backend_php/data/
+
+# PlatformIO / Arduino
+.pio/
+.vscode/
+**/build/
+
+# System Files
+.DS_Store
+
+# PlatformIO-generated sketch preprocess output
+*.ino.cpp

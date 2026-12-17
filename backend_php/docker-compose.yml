@@ -1,0 +1,32 @@
+services:
+  spotify-relay:
+    build: .
+    image: spotify-relay:1.1
+    container_name: spotify-relay
+    restart: unless-stopped
+    ports:
+      - "8787:80"
+    volumes:
+      # Private runtime data (pairing tokens, cover cache). Not web-served.
+      - /data/spotify-relay/data:/var/www/data
+      # Spotify credentials. Not web-served.
+      - /data/spotify-relay/config.php:/var/www/config.php:ro
+    environment:
+      - TZ=Europe/Warsaw
+
+# INSTALLATION NOTES:
+# The PHP code is baked into the image (public/ -> /var/www/html, lib/ -> /var/www/lib).
+# Only data and config live on the host.
+# 1. Build the image next to the Dockerfile: `docker compose build`
+#    (or paste this file in Portainer -> Stacks -> Add Stack after building).
+# 2. Create the host data folder, writable only by www-data (uid 33):
+#      mkdir -p /data/spotify-relay/data
+#      chown 33:33 /data/spotify-relay/data && chmod 700 /data/spotify-relay/data
+# 3. Copy config.sample.php to /data/spotify-relay/config.php and fill in credentials
+#    (chmod 644 or chown 33 so www-data can read it).
+# 4. `docker compose up -d`
+#
+# MIGRATING FROM THE OLD LAYOUT (everything in /data/spotify-relay = web root):
+#   Do steps 2-3 (move the existing config.php), redeploy, then delete the old
+#   *.php files and the tokens/ folder from /data/spotify-relay. Devices that
+#   are already paired keep working because they store their own refresh token.
