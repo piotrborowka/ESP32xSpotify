@@ -35,6 +35,10 @@ String currentTrackId = "";
 bool shouldSaveConfig = false;
 AppMode currentMode = MODE_PLAYING;
 
+// Volume Mode State
+bool volumeModeActive = false;
+int currentVolume = 50; // Default 50%
+
 // Settings Defaults
 int screensaverTimeout = 15000; // 15s default
 int currentBrightness = 115;    // Safe default for ESP32-C3 3.3V LDO thermal headroom
