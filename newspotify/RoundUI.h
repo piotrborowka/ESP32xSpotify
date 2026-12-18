@@ -14,12 +14,14 @@
 class RoundUI {
 public:
     enum class PlaybackAction : uint8_t { Play, Pause, Next, Previous };
+    enum class VolumeAction : uint8_t { VolDown, VolUp };
 
     void begin(Arduino_GFX *display);
     void setBrightness(uint8_t level); // 0 - 255
     void drawBootSplash();
     void drawStaticNowPlayingFrame();
     void showPlaybackAction(PlaybackAction action);
+    void showVolumeAction(VolumeAction action);
     void updateNowPlaying(
         const String &title,
         const String &artist,
