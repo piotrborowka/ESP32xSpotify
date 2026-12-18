@@ -98,6 +98,10 @@ extern String currentTrackId;
 extern bool shouldSaveConfig;
 extern unsigned long lastInputTime;
 
+// Volume Mode State
+extern bool volumeModeActive;
+extern int currentVolume;
+
 // Configurable Settings
 extern int screensaverTimeout;
 extern int currentBrightness;

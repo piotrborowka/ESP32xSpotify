@@ -64,6 +64,21 @@ void nextTrack() { applyDummyTrack(dummyIdx + 1); }
 
 void prevTrack() { applyDummyTrack(dummyIdx - 1); }
 
+void volumeUp() {
+  currentVolume = min(100, currentVolume + 10);
+  Serial.printf("[DUMMY] Volume Up: %d%%\n", currentVolume);
+}
+
+void volumeDown() {
+  currentVolume = max(0, currentVolume - 10);
+  Serial.printf("[DUMMY] Volume Down: %d%%\n", currentVolume);
+}
+
+void setVolume(uint8_t percent) {
+  currentVolume = constrain(percent, 0, 100);
+  Serial.printf("[DUMMY] Volume Set: %d%%\n", currentVolume);
+}
+
 void setupSpotify() { applyDummyTrack(0); }
 
 void loopSpotify() {
@@ -428,19 +443,23 @@ int getSpotifyCurrentData() {
             currentArtist = artists[0]["name"] | "";
           }
 
-          JsonObject album = item["album"];
-          if (album) {
-            currentAlbumId = album["id"] | "";
+        JsonObject album = item["album"];
+        if (album) {
+          currentAlbumId = album["id"] | "";
 
-            JsonArray images = album["images"];
-            if (images.size() > 1) {
-              currentCoverUrl = images[1]["url"] | "";
-            } else if (images.size() > 0) {
-              currentCoverUrl = images[0]["url"] | "";
-            } else {
-              currentCoverUrl = "";
-            }
+          JsonArray images = album["images"];
+          if (images.size() > 1) {
+            currentCoverUrl = images[1]["url"] | "";
+          } else if (images.size() > 0) {
+            currentCoverUrl = images[0]["url"] | "";
+          } else {
+            currentCoverUrl = "";
           }
+        }
+        JsonObject device = doc["device"];
+        if (device) {
+          currentVolume = device["volume_percent"] | 50;
+        }
         } else {
           currentTrackId = "";
           currentSong = "Paused / Idle";
@@ -504,6 +523,59 @@ void nextTrack() {
 
 void prevTrack() {
   issueCommand(PendingCommandKind::Previous, "previous", "POST", 1000);
+}
+
+int sendVolumeCommand(uint8_t percent) {
+  if (strlen(spotify_access_token) < 10)
+    return -1;
+
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+
+  String url = "https://api.spotify.com/v1/me/player/volume?volume_percent=" + String(percent);
+
+  if (http.begin(client, url)) {
+    http.setTimeout(3000);
+    http.addHeader("Authorization", String("Bearer ") + spotify_access_token);
+    http.addHeader("Content-Length", "0");
+
+    int httpCode = http.sendRequest("PUT", "");
+    Serial.printf("[SPT] Volume %d%%: %d\n", percent, httpCode);
+    recordSpotifyHttpResult(httpCode);
+
+    if (httpCode == 401)
+      accessTokenValid = false;
+    http.end();
+    return httpCode;
+  }
+  Serial.printf("[SPT] Volume %d%%: request could not be initialized\n", percent);
+  recordSpotifyHttpResult(-1);
+  return -1;
+}
+
+void volumeUp() {
+  uint8_t newVol = min(100, currentVolume + 10);
+  int httpCode = sendVolumeCommand(newVol);
+  if (httpCode >= 0) {
+    currentVolume = newVol;
+  }
+}
+
+void volumeDown() {
+  uint8_t newVol = max(0, currentVolume - 10);
+  int httpCode = sendVolumeCommand(newVol);
+  if (httpCode >= 0) {
+    currentVolume = newVol;
+  }
+}
+
+void setVolume(uint8_t percent) {
+  uint8_t newVol = constrain(percent, 0, 100);
+  int httpCode = sendVolumeCommand(newVol);
+  if (httpCode >= 0) {
+    currentVolume = newVol;
+  }
 }
 
 void setupSpotify() {
