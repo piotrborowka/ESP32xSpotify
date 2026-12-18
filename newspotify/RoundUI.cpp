@@ -473,35 +473,8 @@ void RoundUI::streamAlbumCover(const String &coverUrl, int16_t startX, int16_t s
                     if (((row + col) / 14) % 2 == 0 && dist2 < outerR2) {
                         g = min(255, g + 35);
                         b = min(255, b + 35);
-    }
-}
-
-void RoundUI::showVolumeAction(VolumeAction action) {
-    if (!_gfx)
-        return;
-
-    if (_actionOverlayActive)
-        clearPlaybackAction();
-
-    _actionOverlayActive = true;
-    _actionOverlayUntil = millis() + 900;
-    drawVolumeActionGlyph(action);
-}
-
-void RoundUI::drawVolumeActionGlyph(VolumeAction action) {
-    const int16_t centerX = 180;
-    const int16_t centerY = 158;
-    _gfx->fillCircle(centerX, centerY, 25, COLOR_SPOTIFY_GREEN);
-    _gfx->fillCircle(centerX, centerY, 20, COLOR_BG);
-
-    if (action == VolumeAction::VolUp) {
-        // Speaker with plus
-        drawVolumeIcon(_gfx, centerX - 8, centerY, true);
-    } else {
-        // Speaker with minus
-        drawVolumeIcon(_gfx, centerX - 8, centerY, false);
-    }
-}
+                    }
+                }
 
                 lineBuffer[col] = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
             }
@@ -566,6 +539,33 @@ void RoundUI::drawVolumeActionGlyph(VolumeAction action) {
         resetAlbumOverlayCache();
     }
     http.end();
+}
+
+void RoundUI::showVolumeAction(VolumeAction action) {
+    if (!_gfx)
+        return;
+
+    if (_actionOverlayActive)
+        clearPlaybackAction();
+
+    _actionOverlayActive = true;
+    _actionOverlayUntil = millis() + 900;
+    drawVolumeActionGlyph(action);
+}
+
+void RoundUI::drawVolumeActionGlyph(VolumeAction action) {
+    const int16_t centerX = 180;
+    const int16_t centerY = 158;
+    _gfx->fillCircle(centerX, centerY, 25, COLOR_SPOTIFY_GREEN);
+    _gfx->fillCircle(centerX, centerY, 20, COLOR_BG);
+
+    if (action == VolumeAction::VolUp) {
+        // Speaker with plus
+        drawVolumeIcon(_gfx, centerX - 8, centerY, true);
+    } else {
+        // Speaker with minus
+        drawVolumeIcon(_gfx, centerX - 8, centerY, false);
+    }
 }
 
 void RoundUI::drawQRCodeScreen(const char *url, const char *subtitle) {
