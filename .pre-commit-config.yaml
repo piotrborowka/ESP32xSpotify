@@ -17,7 +17,7 @@ repos:
     rev: v19.1.2
     hooks:
       - id: clang-format
-        types: [c++, c, h]
+        files: \.(c|cpp|cc|cxx|h|hpp|hxx)$
 
   - repo: local
     hooks:
