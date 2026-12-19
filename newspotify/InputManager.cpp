@@ -88,6 +88,8 @@ void handleInputs() {
           menuIndex = menuLen - 1;
         ++steps;
       }
+    } else if (currentMode == MODE_CONFIRM_RESET) {
+      factoryResetSelected = steps > 0; // Right: Reset, left: Cancel
     } else if (currentMode == MODE_PLAYING) {
       if (steps > 0) {
         Serial.println("Skip Next");
@@ -108,7 +110,8 @@ void handleInputs() {
 
     if (currentMode == MODE_MENU || currentMode == MODE_INFO ||
         currentMode == MODE_CONFIG || currentMode == MODE_NETWORK_STATUS ||
-        currentMode == MODE_SPOTIFY_STATUS) {
+        currentMode == MODE_SPOTIFY_STATUS ||
+        currentMode == MODE_CONFIRM_RESET) {
       currentMode = MODE_PLAYING; // Exit
     } else {
       currentMode = MODE_MENU; // Enter Menu
@@ -132,13 +135,10 @@ void handleInputs() {
         currentMode = MODE_PLAYING;
       else if (item == "Reboot")
         ESP.restart();
-      else if (item == "Factory Reset")
-#if DUMMY_TEST_MODE
-        currentMode = MODE_CONFIG; // Preview QR code screen in dummy mode
-#else
-        resetConfig();
-#endif
-      else if (item == "Info")
+      else if (item == "Factory Reset") {
+        factoryResetSelected = false; // Always start on Cancel
+        currentMode = MODE_CONFIRM_RESET;
+      } else if (item == "Info")
         currentMode = MODE_INFO;
       else if (item == "Wi-Fi / NTP")
         currentMode = MODE_NETWORK_STATUS;
@@ -163,6 +163,15 @@ void handleInputs() {
       } else if (item == "TX Power") {
         increaseWifiTransmitPower();
       }
+    } else if (currentMode == MODE_CONFIRM_RESET) {
+      if (!factoryResetSelected)
+        currentMode = MODE_MENU;
+      else
+#if DUMMY_TEST_MODE
+        currentMode = MODE_CONFIG; // Preview QR code screen in dummy mode
+#else
+        resetConfig();
+#endif
     } else if (currentMode == MODE_INFO || currentMode == MODE_CONFIG ||
                currentMode == MODE_NETWORK_STATUS ||
                currentMode == MODE_SPOTIFY_STATUS) {

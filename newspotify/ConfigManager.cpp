@@ -77,6 +77,10 @@ void resetConfig() {
 
   // UI Feedback
   drawStatus("FACTORY RESET", "Please Wait...");
+
+  // Erase saved Wi-Fi credentials so the setup hotspot opens after restart
+  WiFiManager wifiManager;
+  wifiManager.resetSettings();
   delay(1000);
 
   ESP.restart();

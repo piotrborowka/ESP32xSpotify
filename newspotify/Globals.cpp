@@ -46,3 +46,4 @@ const char *menuItems[] = {"Brightness", "Screensaver", "TX Power", "Info",
                            "Factory Reset", "Exit"};
 int menuLen = 9;
 int menuIndex = 0;
+bool factoryResetSelected = false;

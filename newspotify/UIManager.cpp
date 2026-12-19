@@ -9,6 +9,7 @@
 namespace {
 AppMode lastRenderedMode = MODE_CONFIG;
 int lastMenuIndex = -1;
+bool lastFactoryResetSelected = false;
 String lastMenuValue = "";
 unsigned long lastClockFrame = 0;
 unsigned long lastStatusFrame = 0;
@@ -398,6 +399,16 @@ void loopUI() {
       lastMenuIndex = menuIndex;
       lastMenuValue = val;
       lastRenderedMode = MODE_MENU;
+    }
+    break;
+  }
+
+  case MODE_CONFIRM_RESET: {
+    bool drawFrame = lastRenderedMode != MODE_CONFIRM_RESET;
+    if (drawFrame || factoryResetSelected != lastFactoryResetSelected) {
+      ui.drawFactoryResetConfirm(factoryResetSelected, drawFrame);
+      lastFactoryResetSelected = factoryResetSelected;
+      lastRenderedMode = MODE_CONFIRM_RESET;
     }
     break;
   }

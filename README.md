@@ -164,7 +164,7 @@ The firmware is about 1.4 MB, which is too big for the default app partition. Al
 ### 4. First boot
 
 1. **Wi-Fi.** On first boot the device starts the `ESP32-Spotify` hotspot. Scan the QR code on the screen, or connect by hand, and enter your Wi-Fi details in the portal. The device then tries to connect at 11, 15 and 19.5 dBm, for 30 s at each level. If all three fail, it reopens the hotspot.
-2. **Pairing.** A pairing QR code appears. Scan it, check that the device ID on your phone matches the one on the screen, and log in to Spotify.
+2. **Pairing.** A pairing QR code appears. Scan it, check that the device ID on your phone matches the one shown above the QR code, and log in to Spotify.
 3. **Done.** The device collects its token, saves it, reboots, and starts showing whatever is playing on your account.
 
 ## Controls
@@ -180,7 +180,7 @@ The firmware is about 1.4 MB, which is too big for the default app partition. Al
 
 **Menu items:** Brightness, Screensaver (5, 15, 30 or 60 s), TX Power, Info, Wi-Fi / NTP, Spotify API, Reboot, Factory Reset, Exit.
 
-The refresh token, brightness and screensaver timeout are saved to LittleFS. **Factory Reset** deletes them and restarts the device in pairing mode.
+The refresh token, brightness and screensaver timeout are saved to LittleFS. **Factory Reset** asks for confirmation first (Cancel is selected by default), then deletes them together with the saved Wi-Fi credentials and restarts the device. You then set it up again as on [first boot](#4-first-boot).
 
 ## Project layout
 
@@ -213,6 +213,16 @@ cd newspotify && pio run
 for f in ../backend_php/lib/*.php ../backend_php/public/*.php; do php -l "$f"; done
 ```
 
+## Disclaimer
+
+This is an unofficial, non-commercial hobby project. It is not affiliated with, endorsed by, or sponsored by Spotify. "Spotify" is a registered trademark of Spotify AB. All other trademarks belong to their respective owners.
+
 ## License
 
 Free to use and modify. Please keep the credits to the original projects listed above.
+
+## Support
+
+If you find this project useful and want to say thanks for my work, you can buy me a coffee:
+
+[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=piotrborow7&button_colour=FFDD00&font_colour=000000&font_family=Poppins&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/piotrborow7)
