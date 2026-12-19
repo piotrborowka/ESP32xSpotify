@@ -17,8 +17,12 @@ void handleInputs() {
   static bool longPressHandled = false;
   // Set when a button press woke the screen: that press must not also act.
   static bool ignoreUntilRelease = false;
+  // Double-click detection
+  static unsigned long lastReleaseTime = 0;
+  static bool waitingForDoubleClick = false;
   bool shortPressTriggered = false;
   bool longPressTriggered = false;
+  bool doubleClickTriggered = false;
   unsigned long now = millis();
   int16_t steps = EncoderHandler::consumeDetents();
 
@@ -37,11 +41,21 @@ void handleInputs() {
       buttonPressedAt = now;
       longPressHandled = false;
     } else if (buttonPressedAt != 0) {
-      if (!longPressHandled && now - buttonPressedAt >= 800) {
+      // Button released
+      unsigned long pressDuration = now - buttonPressedAt;
+      if (!longPressHandled && pressDuration >= 800) {
         longPressTriggered = true;
         longPressHandled = true;
       } else {
-        shortPressTriggered = !longPressHandled;
+        // Check for double-click
+        if (waitingForDoubleClick && now - lastReleaseTime <= 400) {
+          doubleClickTriggered = true;
+          waitingForDoubleClick = false;
+        } else {
+          waitingForDoubleClick = true;
+          lastReleaseTime = now;
+        }
+        shortPressTriggered = !longPressHandled && !doubleClickTriggered;
       }
       buttonPressedAt = 0;
     }
@@ -51,6 +65,11 @@ void handleInputs() {
       rawButtonState == HIGH && now - rawButtonChangedAt >= 30)
     ignoreUntilRelease = false;
 
+  // Handle double-click timeout (if waiting for double-click but timeout expired)
+  if (waitingForDoubleClick && now - lastReleaseTime > 400) {
+    waitingForDoubleClick = false;
+  }
+
   if (stableButtonState == LOW && buttonPressedAt != 0 &&
       !longPressHandled && now - buttonPressedAt >= 800) {
     longPressTriggered = true;
@@ -59,7 +78,7 @@ void handleInputs() {
 
   // Wake Logic
   if (currentMode == MODE_CLOCK) {
-    if (steps != 0 || buttonState == LOW || shortPressTriggered) {
+    if (steps != 0 || buttonState == LOW || shortPressTriggered || doubleClickTriggered) {
       currentMode = MODE_PLAYING;
       lastInputTime = millis();
       // Consume input to prevent accidental action
@@ -68,6 +87,8 @@ void handleInputs() {
       buttonPressedAt = 0;
       shortPressTriggered = false;
       longPressTriggered = false;
+      doubleClickTriggered = false;
+      waitingForDoubleClick = false;
       ui.invalidateCache();
       ui.drawStaticNowPlayingFrame();
       return;
@@ -91,14 +112,28 @@ void handleInputs() {
     } else if (currentMode == MODE_CONFIRM_RESET) {
       factoryResetSelected = steps > 0; // Right: Reset, left: Cancel
     } else if (currentMode == MODE_PLAYING) {
-      if (steps > 0) {
-        Serial.println("Skip Next");
-        ui.showPlaybackAction(RoundUI::PlaybackAction::Next);
-        nextTrack();
+      if (volumeModeActive) {
+        // Volume mode: encoder controls volume
+        if (steps > 0) {
+          Serial.println("Volume Up");
+          ui.showVolumeAction(RoundUI::VolumeAction::VolUp);
+          volumeUp();
+        } else {
+          Serial.println("Volume Down");
+          ui.showVolumeAction(RoundUI::VolumeAction::VolDown);
+          volumeDown();
+        }
       } else {
-        Serial.println("Skip Prev");
-        ui.showPlaybackAction(RoundUI::PlaybackAction::Previous);
-        prevTrack();
+        // Navigation mode: encoder skips tracks
+        if (steps > 0) {
+          Serial.println("Skip Next");
+          ui.showPlaybackAction(RoundUI::PlaybackAction::Next);
+          nextTrack();
+        } else {
+          Serial.println("Skip Prev");
+          ui.showPlaybackAction(RoundUI::PlaybackAction::Previous);
+          prevTrack();
+        }
       }
       EncoderHandler::reset();
     }
@@ -117,6 +152,19 @@ void handleInputs() {
       currentMode = MODE_MENU; // Enter Menu
       menuIndex = 0;
     }
+  }
+
+  if (doubleClickTriggered) {
+    Serial.println("DOUBLE CLICK - Toggle Volume Mode");
+    volumeModeActive = !volumeModeActive;
+    lastInputTime = millis();
+    if (volumeModeActive) {
+      ui.showVolumeAction(RoundUI::VolumeAction::VolUp);
+    } else {
+      ui.showPlaybackAction(RoundUI::PlaybackAction::Next);
+    }
+    // Force UI refresh to update transport controls
+    ui.invalidateCache();
   }
 
   if (shortPressTriggered) {
