@@ -7,7 +7,7 @@ repos:
       - id: check-json
       - id: check-toml
       - id: pretty-format-json
-        args: [--autofix, --no-ensure-ascii, --indent, "2", --sort-keys]
+        args: [--no-ensure-ascii, --indent, "2", --sort-keys]
 
   - repo: local
     hooks:
