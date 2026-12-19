@@ -1,0 +1,29 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-json
+      - id: check-toml
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: pretty-format-json
+        args: [--autofix, --no-ensure-ascii, --indent, 2, --sort-keys]
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v19.1.2
+    hooks:
+      - id: clang-format
+        types: [c++, c, h]
+
+  - repo: local
+    hooks:
+      - id: php-syntax
+        name: PHP syntax check
+        entry: php -l
+        language: system
+        types: [php]
+        pass_filenames: true
