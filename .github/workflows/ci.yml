@@ -15,10 +15,13 @@ jobs:
     name: pre-commit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+      - name: Checkout repository
+        run: |
+          git init
+          git config extensions.objectFormat sha256
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
+          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -29,9 +32,13 @@ jobs:
     name: PHP syntax check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout repository
+        run: |
+          git init
+          git config extensions.objectFormat sha256
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
+          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
       - run: sudo apt-get update && sudo apt-get install -y php-cli
       - run: |
           for f in backend_php/lib/*.php backend_php/public/*.php; do
@@ -47,9 +54,13 @@ jobs:
       matrix:
         env: [esp32-c3-devkitm-1, esp32-c3-wifi-setup, esp32-c3-dummy]
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout repository
+        run: |
+          git init
+          git config extensions.objectFormat sha256
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
+          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
