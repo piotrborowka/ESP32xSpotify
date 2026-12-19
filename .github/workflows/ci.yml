@@ -17,8 +17,7 @@ jobs:
     steps:
       - name: Checkout repository
         run: |
-          git init
-          git config extensions.objectFormat sha256
+          git init --object-format=sha256
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
           git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
@@ -34,8 +33,7 @@ jobs:
     steps:
       - name: Checkout repository
         run: |
-          git init
-          git config extensions.objectFormat sha256
+          git init --object-format=sha256
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
           git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
@@ -56,8 +54,7 @@ jobs:
     steps:
       - name: Checkout repository
         run: |
-          git init
-          git config extensions.objectFormat sha256
+          git init --object-format=sha256
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           git fetch --depth 1 origin "${{ github.head_ref || github.ref_name }}"
           git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
