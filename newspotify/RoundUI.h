@@ -7,6 +7,7 @@
 #define COLOR_BG            0x0841  // Deep TFT charcoal (#080808)
 #define COLOR_TRACK_GREY    0x3186  // Unfilled arc track (#303030)
 #define COLOR_SPOTIFY_GREEN 0x1DE8  // Spotify green (#1DB954)
+#define COLOR_WARNING_RED   0xD8E4  // Destructive actions (#D81C20)
 #define COLOR_TEXT_WHITE    0xFFFF
 #define COLOR_TEXT_MUTED    0xB596  // Light grey (#B3B3B3)
 #define COLOR_CARD_PLACEH   0x2104  // Album placeholder box
@@ -31,6 +32,7 @@ public:
     );
     void drawQRCodeScreen(const char *url, const char *subtitle = "Scan to Link Spotify");
     void drawMenuScreen(const char *items[], uint8_t itemCount, uint8_t selectedIndex, const char *valueText);
+    void drawFactoryResetConfirm(bool resetSelected, bool drawFrame);
     void updateScreensaverClock(const String &timeStr, const String &dateStr);
     void invalidateCache();
 

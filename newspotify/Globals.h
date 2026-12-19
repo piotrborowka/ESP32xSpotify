@@ -106,6 +106,8 @@ extern int currentBrightness;
 extern int menuIndex;
 extern int menuLen;
 extern const char *menuItems[];
+// Factory reset confirmation: true when "Reset" is highlighted, not "Cancel".
+extern bool factoryResetSelected;
 
 // UI Modes
 enum AppMode {
@@ -115,7 +117,8 @@ enum AppMode {
   MODE_INFO,
   MODE_CONFIG,
   MODE_NETWORK_STATUS,
-  MODE_SPOTIFY_STATUS
+  MODE_SPOTIFY_STATUS,
+  MODE_CONFIRM_RESET
 };
 extern AppMode currentMode;
 

@@ -98,7 +98,7 @@ void RoundUI::drawBootSplash() {
     _gfx->fillScreen(COLOR_BG);
     _gfx->drawCircle(180, 180, 168, COLOR_SPOTIFY_GREEN);
 
-    const char *title = "ESP_SpotifyController";
+    const char *title = "ESP32xSpotify";
     _gfx->setTextSize(2);
     _gfx->setTextColor(COLOR_SPOTIFY_GREEN, COLOR_BG);
     _gfx->setCursor((_gfx->width() - strlen(title) * 12) / 2, 142);
@@ -518,6 +518,17 @@ void RoundUI::streamAlbumCover(const String &coverUrl, int16_t startX, int16_t s
 void RoundUI::drawQRCodeScreen(const char *url, const char *subtitle) {
     _gfx->fillScreen(COLOR_BG);
 
+    // The relay's login page asks the user to compare this ID before pairing.
+    const char *idLabel = "DEVICE ID";
+    _gfx->setTextSize(1);
+    _gfx->setTextColor(COLOR_TEXT_MUTED, COLOR_BG);
+    _gfx->setCursor(180 - (strlen(idLabel) * 6) / 2, 30);
+    _gfx->print(idLabel);
+    _gfx->setTextSize(2);
+    _gfx->setTextColor(COLOR_TEXT_WHITE, COLOR_BG);
+    _gfx->setCursor(180 - (strlen(device_id) * 12) / 2, 46);
+    _gfx->print(device_id);
+
     QRCode qrcode;
     uint8_t qrcodeData[qrcode_getBufferSize(6)];
     qrcode_initText(&qrcode, qrcodeData, 6, ECC_LOW, url);
@@ -602,6 +613,37 @@ void RoundUI::drawMenuScreen(const char *items[], uint8_t itemCount, uint8_t sel
         _gfx->setCursor(valX, 285);
         _gfx->print(valueText);
     }
+}
+
+void RoundUI::drawFactoryResetConfirm(bool resetSelected, bool drawFrame) {
+    auto printCentered = [this](const char *text, int16_t cx, int16_t y,
+                                uint8_t size) {
+        _gfx->setTextSize(size);
+        _gfx->setCursor(cx - (int16_t)(strlen(text) * 6 * size) / 2, y);
+        _gfx->print(text);
+    };
+
+    if (drawFrame) {
+        _gfx->fillScreen(COLOR_BG);
+        _gfx->drawCircle(180, 180, 168, COLOR_WARNING_RED);
+        _gfx->setTextColor(COLOR_WARNING_RED, COLOR_BG);
+        printCentered("FACTORY RESET?", 180, 78, 2);
+        _gfx->setTextColor(COLOR_TEXT_WHITE, COLOR_BG);
+        printCentered("This erases saved Wi-Fi,", 180, 128, 1);
+        printCentered("unlinks Spotify and restores", 180, 144, 1);
+        printCentered("default settings.", 180, 160, 1);
+        _gfx->setTextColor(COLOR_TEXT_MUTED, COLOR_BG);
+        printCentered("Turn to choose, press to confirm", 180, 272, 1);
+    }
+
+    const uint16_t cancelBg = resetSelected ? COLOR_TRACK_GREY : COLOR_SPOTIFY_GREEN;
+    const uint16_t resetBg = resetSelected ? COLOR_WARNING_RED : COLOR_TRACK_GREY;
+    _gfx->fillRoundRect(64, 200, 108, 40, 8, cancelBg);
+    _gfx->setTextColor(resetSelected ? COLOR_TEXT_WHITE : 0x0000, cancelBg);
+    printCentered("Cancel", 118, 212, 2);
+    _gfx->fillRoundRect(188, 200, 108, 40, 8, resetBg);
+    _gfx->setTextColor(COLOR_TEXT_WHITE, resetBg);
+    printCentered("Reset", 242, 212, 2);
 }
 
 void RoundUI::updateScreensaverClock(const String &timeStr, const String &dateStr) {
