@@ -9,8 +9,8 @@ void loopSpotify(); // Main polling loop
 void playPause();
 void nextTrack();
 void prevTrack();
-void volumeUp();
-void volumeDown();
-void setVolume(uint8_t percent);
+// Change the volume by a number of encoder detents. Returns false if the
+// active device's volume is unknown or cannot be controlled.
+bool adjustVolume(int steps);
 
 #endif

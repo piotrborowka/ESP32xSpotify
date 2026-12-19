@@ -100,7 +100,9 @@ extern unsigned long lastInputTime;
 
 // Volume Mode State
 extern bool volumeModeActive;
-extern int currentVolume;
+extern int currentVolume; // Percent; -1 while unknown or not controllable
+// Volume change per encoder detent, in percent.
+#define VOLUME_STEP 5
 
 // Configurable Settings
 extern int screensaverTimeout;
@@ -129,3 +131,6 @@ extern AppMode currentMode;
 // Inputs
 void setupInputs();
 void handleInputs();
+// True while a click may still become a double-click or long press. Blocking
+// network calls should wait, because the button is polled from loop().
+bool isButtonGesturePending();

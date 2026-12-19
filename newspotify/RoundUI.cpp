@@ -81,22 +81,15 @@ void drawRightTriangle(Arduino_GFX *gfx, int16_t baseX, int16_t tipX,
     }
 }
 
-void drawVolumeIcon(Arduino_GFX *gfx, int16_t cx, int16_t cy, bool isUp) {
-    // Draw speaker icon
-    // Speaker body - triangle pointing right
-    gfx->fillTriangle(cx - 10, cy - 8, cx - 10, cy + 8, cx - 2, cy, COLOR_TEXT_WHITE);
-    // Speaker cone - larger triangle
-    gfx->fillTriangle(cx - 2, cy - 10, cx - 2, cy + 10, cx + 6, cy - 10, COLOR_TEXT_WHITE);
-    gfx->fillTriangle(cx - 2, cy + 10, cx + 6, cy + 10, cx + 6, cy - 10, COLOR_TEXT_WHITE);
+// Speaker with a plus or minus sign, 28 px wide and centred on (cx, cy).
+void drawVolumeIcon(Arduino_GFX *gfx, int16_t cx, int16_t cy, bool isUp,
+                    uint16_t color) {
+    gfx->fillRect(cx - 14, cy - 4, 6, 9, color);
+    drawLeftTriangle(gfx, cx - 12, cx, cy, 10, color);
 
-    if (isUp) {
-        // Plus sign
-        gfx->fillRect(cx + 10, cy - 2, 8, 4, COLOR_TEXT_WHITE);
-        gfx->fillRect(cx + 12, cy - 6, 4, 12, COLOR_TEXT_WHITE);
-    } else {
-        // Minus sign
-        gfx->fillRect(cx + 10, cy - 2, 8, 4, COLOR_TEXT_WHITE);
-    }
+    gfx->fillRect(cx + 4, cy - 1, 10, 3, color);
+    if (isUp)
+        gfx->fillRect(cx + 8, cy - 5, 3, 11, color);
 }
 } // namespace
 
@@ -240,8 +233,10 @@ void RoundUI::updateNowPlaying(
         drawIdlePrompt();
     }
 
-    if (!_hasPlayState || isPlaying != _lastPlaying) {
+    if (!_hasPlayState || isPlaying != _lastPlaying ||
+        volumeModeActive != _lastVolumeMode) {
         _hasPlayState = true;
+        _lastVolumeMode = volumeModeActive;
         _lastPlaying  = isPlaying;
         drawTransportControls(isPlaying, volumeModeActive);
     }
@@ -326,10 +321,8 @@ void RoundUI::drawTransportControls(bool isPlaying, bool volumeMode) {
     _gfx->fillRect(100, cy - 20, 160, 40, COLOR_BG);
 
     if (volumeMode) {
-        // Volume Down icon (speaker with minus)
-        drawVolumeIcon(_gfx, 128, cy, false);
-        // Volume Up icon (speaker with plus)
-        drawVolumeIcon(_gfx, 232, cy, true);
+        drawVolumeIcon(_gfx, 128, cy, false, COLOR_TEXT_WHITE);
+        drawVolumeIcon(_gfx, 232, cy, true, COLOR_TEXT_WHITE);
     } else {
         // Prev (double left triangle)
         drawLeftTriangle(_gfx, 120, 128, cy, 6, COLOR_TEXT_WHITE);
@@ -559,13 +552,8 @@ void RoundUI::drawVolumeActionGlyph(VolumeAction action) {
     _gfx->fillCircle(centerX, centerY, 25, COLOR_SPOTIFY_GREEN);
     _gfx->fillCircle(centerX, centerY, 20, COLOR_BG);
 
-    if (action == VolumeAction::VolUp) {
-        // Speaker with plus
-        drawVolumeIcon(_gfx, centerX - 8, centerY, true);
-    } else {
-        // Speaker with minus
-        drawVolumeIcon(_gfx, centerX - 8, centerY, false);
-    }
+    drawVolumeIcon(_gfx, centerX, centerY, action == VolumeAction::VolUp,
+                   COLOR_SPOTIFY_GREEN);
 }
 
 void RoundUI::drawQRCodeScreen(const char *url, const char *subtitle) {

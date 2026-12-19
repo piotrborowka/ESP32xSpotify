@@ -50,6 +50,7 @@ private:
     String   _lastArtist     = "";
     String   _lastProgressAlbumId = "";
     bool     _lastPlaying    = false;
+    bool     _lastVolumeMode = false;
     bool     _hasPlayState   = false;
     int16_t  _lastArcAngle   = 185;
     String   _lastElapsedStr = "";

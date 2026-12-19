@@ -64,22 +64,16 @@ void nextTrack() { applyDummyTrack(dummyIdx + 1); }
 
 void prevTrack() { applyDummyTrack(dummyIdx - 1); }
 
-void volumeUp() {
-  currentVolume = min(100, currentVolume + 10);
-  Serial.printf("[DUMMY] Volume Up: %d%%\n", currentVolume);
+bool adjustVolume(int steps) {
+  currentVolume = constrain(currentVolume + steps * VOLUME_STEP, 0, 100);
+  Serial.printf("[DUMMY] Volume: %d%%\n", currentVolume);
+  return true;
 }
 
-void volumeDown() {
-  currentVolume = max(0, currentVolume - 10);
-  Serial.printf("[DUMMY] Volume Down: %d%%\n", currentVolume);
+void setupSpotify() {
+  currentVolume = 50;
+  applyDummyTrack(0);
 }
-
-void setVolume(uint8_t percent) {
-  currentVolume = constrain(percent, 0, 100);
-  Serial.printf("[DUMMY] Volume Set: %d%%\n", currentVolume);
-}
-
-void setupSpotify() { applyDummyTrack(0); }
 
 void loopSpotify() {
   if (isPlaying && lastServerUpdateMillis > 0) {
@@ -94,6 +88,16 @@ namespace {
 const unsigned long pollInterval = 3000;           // Poll every 3 seconds
 const unsigned long spotifyRetryWindowMs = 15000UL;
 const unsigned long refreshRetryBackoffMs = 30000UL; // After a failed refresh
+
+// Send the volume once the knob rests, not once per detent.
+const unsigned long volumeSettleMs = 200;
+// Spotify reports the old volume for a moment after a change.
+const unsigned long volumeSyncHoldMs = 2500;
+
+bool volumeSendPending = false;
+unsigned long volumeChangedAt = 0;
+bool volumeSyncHeld = false;
+unsigned long volumeSentAt = 0;
 
 unsigned long lastPollTime = 0;
 bool accessTokenValid = false;
@@ -226,6 +230,35 @@ int sendSpotifyCommand(const char *endpoint, const char *method) {
   Serial.printf("[SPT] Command %s: request could not be initialized\n", endpoint);
   recordSpotifyHttpResult(-1);
   return -1;
+}
+
+void sendPendingVolume() {
+  if (!volumeSendPending || millis() - volumeChangedAt < volumeSettleMs ||
+      accessTokenExpired()) // The next poll refreshes the token
+    return;
+
+  const String endpoint = "volume?volume_percent=" + String(currentVolume);
+  const int httpCode = sendSpotifyCommand(endpoint.c_str(), "PUT");
+  if (httpCode == 401) {
+    lastPollTime = millis() - pollInterval; // Refresh the token, then resend
+    return;
+  }
+  volumeSendPending = false;
+  // If the request failed, let the next poll restore the real volume.
+  volumeSyncHeld = httpCode >= 200 && httpCode < 300;
+  volumeSentAt = millis();
+}
+
+void syncVolume(JsonVariantConst device) {
+  if (volumeSyncHeld && millis() - volumeSentAt >= volumeSyncHoldMs)
+    volumeSyncHeld = false;
+  if (volumeSendPending || volumeSyncHeld)
+    return;
+
+  // Some devices, such as phones, may not allow remote volume control.
+  const bool controllable = (device["supports_volume"] | true) &&
+                            device["volume_percent"].is<int>();
+  currentVolume = controllable ? device["volume_percent"].as<int>() : -1;
 }
 
 // Send a command; if it fails at the transport level, verify it against the
@@ -409,7 +442,8 @@ int getSpotifyCurrentData() {
   client.setInsecure();
   HTTPClient http;
 
-  String url = "https://api.spotify.com/v1/me/player/currently-playing";
+  // Unlike /currently-playing, this also reports the device and its volume.
+  String url = "https://api.spotify.com/v1/me/player";
 
   if (http.begin(client, url)) {
     http.setTimeout(3000);
@@ -429,6 +463,7 @@ int getSpotifyCurrentData() {
       if (!error) {
         isPlaying = doc["is_playing"] | false;
         currentProgress = doc["progress_ms"] | 0;
+        syncVolume(doc["device"]);
 
         JsonObject item = doc["item"];
         if (item) {
@@ -455,10 +490,6 @@ int getSpotifyCurrentData() {
           } else {
             currentCoverUrl = "";
           }
-        }
-        JsonObject device = doc["device"];
-        if (device) {
-          currentVolume = device["volume_percent"] | 50;
         }
         } else {
           currentTrackId = "";
@@ -489,6 +520,8 @@ int getSpotifyCurrentData() {
       currentProgress = 0;
       currentDuration = 1;
       currentTrackId = "";
+      currentVolume = -1;
+      volumeSendPending = false;
       processPendingCommand(true);
     } else {
       Serial.printf("[Spotify] API Error: %d\n", httpCode);
@@ -525,57 +558,15 @@ void prevTrack() {
   issueCommand(PendingCommandKind::Previous, "previous", "POST", 1000);
 }
 
-int sendVolumeCommand(uint8_t percent) {
-  if (strlen(spotify_access_token) < 10)
-    return -1;
-
-  WiFiClientSecure client;
-  client.setInsecure();
-  HTTPClient http;
-
-  String url = "https://api.spotify.com/v1/me/player/volume?volume_percent=" + String(percent);
-
-  if (http.begin(client, url)) {
-    http.setTimeout(3000);
-    http.addHeader("Authorization", String("Bearer ") + spotify_access_token);
-    http.addHeader("Content-Length", "0");
-
-    int httpCode = http.sendRequest("PUT", "");
-    Serial.printf("[SPT] Volume %d%%: %d\n", percent, httpCode);
-    recordSpotifyHttpResult(httpCode);
-
-    if (httpCode == 401)
-      accessTokenValid = false;
-    http.end();
-    return httpCode;
+bool adjustVolume(int steps) {
+  if (currentVolume < 0) {
+    Serial.println("[SPT] Volume unknown or not controllable on this device");
+    return false;
   }
-  Serial.printf("[SPT] Volume %d%%: request could not be initialized\n", percent);
-  recordSpotifyHttpResult(-1);
-  return -1;
-}
-
-void volumeUp() {
-  uint8_t newVol = min(100, currentVolume + 10);
-  int httpCode = sendVolumeCommand(newVol);
-  if (httpCode >= 0) {
-    currentVolume = newVol;
-  }
-}
-
-void volumeDown() {
-  uint8_t newVol = max(0, currentVolume - 10);
-  int httpCode = sendVolumeCommand(newVol);
-  if (httpCode >= 0) {
-    currentVolume = newVol;
-  }
-}
-
-void setVolume(uint8_t percent) {
-  uint8_t newVol = constrain(percent, 0, 100);
-  int httpCode = sendVolumeCommand(newVol);
-  if (httpCode >= 0) {
-    currentVolume = newVol;
-  }
+  currentVolume = constrain(currentVolume + steps * VOLUME_STEP, 0, 100);
+  volumeSendPending = true;
+  volumeChangedAt = millis();
+  return true;
 }
 
 void setupSpotify() {
@@ -586,6 +577,11 @@ void setupSpotify() {
 }
 
 void loopSpotify() {
+  if (isButtonGesturePending())
+    return;
+
+  sendPendingVolume();
+
   if (millis() - lastPollTime > pollInterval) {
     (void)getSpotifyCurrentData();
     lastPollTime = millis();
