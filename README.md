@@ -1,6 +1,6 @@
 # ESP32xSpotify Controller with Round TFT display
 
-A small desk controller for Spotify. It has a 360x360 round colour display, a rotary knob, and an ESP32-C3. It shows the track that is playing now, with album art, title, artist and a progress ring. Turn the knob to skip tracks and press it to play or pause.
+A small desk controller for Spotify. It has a 360x360 round colour display, a rotary knob, and an ESP32-C3. It shows the track that is playing now, with album art, title, artist and a progress ring. Turn the knob to skip tracks, press it to play or pause, and double-click it to use the knob for volume.
 
 The parts cost **about 10 USD** in total. There is no PSRAM, no SD card and no custom PCB, only three cheap modules and some wires.
 
@@ -12,7 +12,7 @@ The parts cost **about 10 USD** in total. There is no PSRAM, no SD card and no c
 ## Features
 
 - Round "now playing" screen with 140x140 album art, title, artist, elapsed and total time, and a progress arc that keeps moving between polls
-- Rotary encoder controls: next and previous track, play/pause, and a settings menu
+- Rotary encoder controls: next and previous track, play/pause, volume, and a settings menu
 - Pairing by QR code: scan the code on the screen with your phone and log in to Spotify there. You never type a password on the device.
 - Wi-Fi setup through a captive portal hotspot, also opened by scanning a QR code
 - Album art is converted to raw RGB565 on the relay server, so the ESP32-C3 never decodes a JPEG and needs no framebuffer
@@ -69,7 +69,7 @@ If the knob turns the wrong way, set `ENC_DIR_SIGN` to `1`. For half-step encode
 ```
 
 - The **relay** holds the Spotify client secret. It handles the OAuth login, swaps refresh tokens for access tokens, and converts album covers.
-- The **device** talks to the Spotify Web API directly to read the playback state (every 3 s) and to send play, pause, next and previous commands. These calls use a short-lived access token.
+- The **device** talks to the Spotify Web API directly to read the playback state (every 3 s) and to send play, pause, next, previous and volume commands. These calls use a short-lived access token.
 
 ## Security design
 
@@ -172,11 +172,15 @@ The firmware is about 1.4 MB, which is too big for the default app partition. Al
 | Where | Action | Result |
 | :--- | :--- | :--- |
 | Now playing | Rotate | Next / previous track |
+| Now playing, volume mode | Rotate | Volume up / down, 5% per step |
 | Now playing | Short press | Play / pause |
+| Now playing | Double-click | Switch volume mode on / off |
 | Anywhere | Long press (0.8 s) | Open / close the settings menu |
 | Menu | Rotate / short press | Move between items / select or change a value |
 | Clock screensaver | Any input | Wake (the input is not passed on as a command) |
 | Wi-Fi connect or pairing screen | Hold 3 s | Clear saved Wi-Fi credentials and restart |
+
+In volume mode, the previous/next icons on the screen change to volume down/up icons. Volume mode stays on until you double-click again. Some Spotify devices don't allow remote volume control; turning the knob does nothing there.
 
 **Menu items:** Brightness, Screensaver (5, 15, 30 or 60 s), TX Power, Info, Wi-Fi / NTP, Spotify API, Reboot, Factory Reset, Exit.
 
@@ -198,7 +202,7 @@ newspotify/              PlatformIO firmware for the ESP32-C3
 ├── SpotifyManager.*     Web API polling, token refresh, commands with retries, dummy mode
 ├── UIManager.*          Screen state machine and status screens
 ├── RoundUI.*            GC9B72 drawing, progress arc, RGB565 album art streaming
-├── InputManager.cpp     Button debouncing, short and long press, menu actions
+├── InputManager.cpp     Button debouncing, short, double and long press, menu actions
 ├── EncoderHandler.*     Interrupt-driven quadrature decoder
 └── qrcode.*             QR code generator
 ```

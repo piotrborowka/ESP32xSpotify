@@ -9,17 +9,29 @@ void setupInputs() {
                 ENC_SW);
 }
 
+namespace {
+// Longest gap between the two clicks of a double-click.
+const unsigned long doubleClickGapMs = 300;
+
+int rawButtonState = HIGH;
+unsigned long buttonPressedAt = 0;
+bool longPressHandled = false;
+// A click was released on the playing screen; it is either a single click
+// or the first half of a double-click.
+bool waitingForSecondClick = false;
+} // namespace
+
+bool isButtonGesturePending() {
+  return waitingForSecondClick || (buttonPressedAt != 0 && !longPressHandled);
+}
+
 void handleInputs() {
-  static int rawButtonState = HIGH;
   static int stableButtonState = HIGH;
   static unsigned long rawButtonChangedAt = 0;
-  static unsigned long buttonPressedAt = 0;
-  static bool longPressHandled = false;
   // Set when a button press woke the screen: that press must not also act.
   static bool ignoreUntilRelease = false;
-  // Double-click detection
   static unsigned long lastReleaseTime = 0;
-  static bool waitingForDoubleClick = false;
+  static bool isSecondClick = false;
   bool shortPressTriggered = false;
   bool longPressTriggered = false;
   bool doubleClickTriggered = false;
@@ -40,22 +52,25 @@ void handleInputs() {
     } else if (stableButtonState == LOW) {
       buttonPressedAt = now;
       longPressHandled = false;
+      isSecondClick = waitingForSecondClick;
+      waitingForSecondClick = false;
     } else if (buttonPressedAt != 0) {
       // Button released
       unsigned long pressDuration = now - buttonPressedAt;
-      if (!longPressHandled && pressDuration >= 800) {
-        longPressTriggered = true;
-        longPressHandled = true;
-      } else {
-        // Check for double-click
-        if (waitingForDoubleClick && now - lastReleaseTime <= 400) {
+      if (!longPressHandled) {
+        if (pressDuration >= 800) {
+          longPressTriggered = true;
+          longPressHandled = true;
+        } else if (isSecondClick) {
           doubleClickTriggered = true;
-          waitingForDoubleClick = false;
-        } else {
-          waitingForDoubleClick = true;
+        } else if (currentMode == MODE_PLAYING) {
+          // Hold play/pause back until a double-click is ruled out.
+          waitingForSecondClick = true;
           lastReleaseTime = now;
+          lastInputTime = now;
+        } else {
+          shortPressTriggered = true;
         }
-        shortPressTriggered = !longPressHandled && !doubleClickTriggered;
       }
       buttonPressedAt = 0;
     }
@@ -65,9 +80,11 @@ void handleInputs() {
       rawButtonState == HIGH && now - rawButtonChangedAt >= 30)
     ignoreUntilRelease = false;
 
-  // Handle double-click timeout (if waiting for double-click but timeout expired)
-  if (waitingForDoubleClick && now - lastReleaseTime > 400) {
-    waitingForDoubleClick = false;
+  // No second click followed: it was a single click.
+  if (waitingForSecondClick && rawButtonState == HIGH &&
+      now - lastReleaseTime > doubleClickGapMs) {
+    waitingForSecondClick = false;
+    shortPressTriggered = true;
   }
 
   if (stableButtonState == LOW && buttonPressedAt != 0 &&
@@ -88,7 +105,7 @@ void handleInputs() {
       shortPressTriggered = false;
       longPressTriggered = false;
       doubleClickTriggered = false;
-      waitingForDoubleClick = false;
+      waitingForSecondClick = false;
       ui.invalidateCache();
       ui.drawStaticNowPlayingFrame();
       return;
@@ -113,16 +130,10 @@ void handleInputs() {
       factoryResetSelected = steps > 0; // Right: Reset, left: Cancel
     } else if (currentMode == MODE_PLAYING) {
       if (volumeModeActive) {
-        // Volume mode: encoder controls volume
-        if (steps > 0) {
-          Serial.println("Volume Up");
-          ui.showVolumeAction(RoundUI::VolumeAction::VolUp);
-          volumeUp();
-        } else {
-          Serial.println("Volume Down");
-          ui.showVolumeAction(RoundUI::VolumeAction::VolDown);
-          volumeDown();
-        }
+        // Volume mode: every detent counts, so fast turns move further
+        if (adjustVolume(steps))
+          ui.showVolumeAction(steps > 0 ? RoundUI::VolumeAction::VolUp
+                                        : RoundUI::VolumeAction::VolDown);
       } else {
         // Navigation mode: encoder skips tracks
         if (steps > 0) {
@@ -134,8 +145,8 @@ void handleInputs() {
           ui.showPlaybackAction(RoundUI::PlaybackAction::Previous);
           prevTrack();
         }
+        EncoderHandler::reset(); // One skip per turn
       }
-      EncoderHandler::reset();
     }
   }
 
@@ -155,16 +166,13 @@ void handleInputs() {
   }
 
   if (doubleClickTriggered) {
-    Serial.println("DOUBLE CLICK - Toggle Volume Mode");
-    volumeModeActive = !volumeModeActive;
     lastInputTime = millis();
-    if (volumeModeActive) {
-      ui.showVolumeAction(RoundUI::VolumeAction::VolUp);
-    } else {
-      ui.showPlaybackAction(RoundUI::PlaybackAction::Next);
+    if (currentMode == MODE_PLAYING) {
+      // The UI loop redraws the transport controls for the new mode.
+      volumeModeActive = !volumeModeActive;
+      Serial.printf("DOUBLE CLICK - Volume mode %s\n",
+                    volumeModeActive ? "on" : "off");
     }
-    // Force UI refresh to update transport controls
-    ui.invalidateCache();
   }
 
   if (shortPressTriggered) {

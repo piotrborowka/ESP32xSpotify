@@ -37,7 +37,7 @@ AppMode currentMode = MODE_PLAYING;
 
 // Volume Mode State
 bool volumeModeActive = false;
-int currentVolume = 50; // Default 50%
+int currentVolume = -1; // Unknown until the first poll
 
 // Settings Defaults
 int screensaverTimeout = 15000; // 15s default
