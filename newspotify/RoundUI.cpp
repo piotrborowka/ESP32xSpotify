@@ -207,8 +207,11 @@ void RoundUI::updateNowPlaying(
 
     const bool albumChanged = albumId.length() > 0 && albumId != lastAlbumId;
     if (_actionOverlayActive &&
-        (trackChanged || (int32_t)(millis() - _actionOverlayUntil) >= 0))
+        (trackChanged || (int32_t)(millis() - _actionOverlayUntil) >= 0)) {
         clearPlaybackAction();
+        if (title == "Paused / Idle")
+            _idlePromptDisplayed = false;
+    }
 
     bool arcRedrawn = drawTopProgressArc(progressMs, durationMs, trackChanged);
     drawTimeLabels(progressMs, durationMs, arcRedrawn);
