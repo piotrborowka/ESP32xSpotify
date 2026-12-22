@@ -1,3 +1,5 @@
+[![CI](https://github.com/piotrborowka/ESP32xSpotify/actions/workflows/ci.yml/badge.svg)](https://github.com/piotrborowka/ESP32xSpotify/actions/workflows/ci.yml)
+
 # ESP32xSpotify Controller with Round TFT display
 
 A small desk controller for Spotify. It has a 360x360 round colour display, a rotary knob, and an ESP32-C3. It shows the track that is playing now, with album art, title, artist and a progress ring. Turn the knob to skip tracks, press it to play or pause, and double-click it to use the knob for volume.
