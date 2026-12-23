@@ -33,6 +33,7 @@ static void loadConfig() {
             screensaverTimeout = json["screensaverTimeout"];
           if (!json["currentBrightness"].isNull())
             currentBrightness = json["currentBrightness"];
+          autoBrightness = json["autoBrightness"] | false;
         } else {
           Serial.println("failed to load json config");
         }
@@ -52,6 +53,7 @@ void saveConfig() {
           : spotify_refresh_token;
   json["screensaverTimeout"] = screensaverTimeout;
   json["currentBrightness"] = currentBrightness;
+  json["autoBrightness"] = autoBrightness;
 
   File configFile = FILESYSTEM.open("/config.json", "w");
   if (!configFile) {

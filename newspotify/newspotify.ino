@@ -2,6 +2,7 @@
 #include "EncoderHandler.h"
 #include "Globals.h"
 #include "RoundUI.h"
+#include "SensorManager.h"
 #include "SpotifyManager.h"
 #include "UIManager.h"
 #include <Arduino.h>
@@ -36,7 +37,10 @@ void setup() {
   EncoderHandler::begin();
   setupInputs();
 
-  // 4. Setup Spotify (Auth)
+  // 4. Setup Sensors (ALS-PT19 + AHT30)
+  setupSensors();
+
+  // 5. Setup Spotify (Auth)
   setupSpotify();
 
   Serial.println("Setup Complete.");
@@ -58,6 +62,9 @@ void loop() {
     currentMode = MODE_PLAYING;
     lastInputTime = millis();
   }
+
+  // Auto brightness and temperature
+  loopSensors();
 
   // UI Loop (dirty-region updates)
   loopUI();

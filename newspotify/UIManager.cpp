@@ -2,6 +2,7 @@
 #include "Globals.h"
 #include "RoundUI.h"
 #include "ConfigManager.h"
+#include "SensorManager.h"
 #include "qrcode.h"
 #include <WiFi.h>
 #include <time.h>
@@ -51,7 +52,9 @@ String getBuildDate() {
 String getCurrentMenuValue() {
   String label = String(menuItems[menuIndex]);
   if (label == "Brightness")
-    return String(map(currentBrightness, 0, 255, 0, 100)) + "%";
+    return autoBrightness
+               ? String("Auto")
+               : String(map(currentBrightness, 0, 255, 0, 100)) + "%";
   if (label == "Screensaver")
     return String(screensaverTimeout / 1000) + "s";
   if (label == "TX Power")
@@ -373,7 +376,7 @@ void drawInfo() {
   gfx->print("Display: GC9B72 360x360");
 
   gfx->setCursor(76, 230);
-  gfx->print("Firmware: ESP32xSpotify v0.5");
+  gfx->print("Firmware: ESP32xSpotify v0.7");
 
   gfx->setTextColor(COLOR_TEXT_MUTED, COLOR_BG);
   gfx->setCursor(102, 280);
@@ -482,7 +485,7 @@ void loopUI() {
         dateStr = getBuildDate();
 #endif
       }
-      ui.updateScreensaverClock(timeStr, dateStr);
+      ui.updateScreensaverClock(timeStr, dateStr, getTemperatureLabel());
     }
     break;
   }
@@ -511,7 +514,7 @@ void loopUI() {
           (currentDuration > 0) ? (uint32_t)currentDuration : 1;
       ui.updateNowPlaying(currentSong, currentArtist, isPlaying,
                           (uint32_t)dProg, safeDuration, currentAlbumId,
-                          currentCoverUrl);
+                          currentCoverUrl, getTemperatureLabel());
     }
     break;
   }

@@ -30,12 +30,14 @@ public:
         uint32_t progressMs,
         uint32_t durationMs,
         const String &albumId,
-        const String &coverUrl
+        const String &coverUrl,
+        const String &temperature // Celsius; empty hides it
     );
     void drawQRCodeScreen(const char *url, const char *subtitle = "Scan to Link Spotify");
     void drawMenuScreen(const char *items[], uint8_t itemCount, uint8_t selectedIndex, const char *valueText);
     void drawFactoryResetConfirm(bool resetSelected, bool drawFrame);
-    void updateScreensaverClock(const String &timeStr, const String &dateStr);
+    void updateScreensaverClock(const String &timeStr, const String &dateStr,
+                                const String &temperature);
     void invalidateCache();
 
 private:
@@ -58,6 +60,7 @@ private:
 
     String   _lastClockTime = "";
     String   _lastClockDate = "";
+    String   _lastTemperature = ""; // Shown on the current screen
 
     void drawSpotifyBadge(int16_t cx, int16_t cy);
     bool drawTopProgressArc(uint32_t progressMs, uint32_t durationMs,
@@ -66,6 +69,8 @@ private:
                         bool forceRedraw);
     void drawTrackMetadata(const String &title, const String &artist);
     void drawTransportControls(bool isPlaying, bool volumeMode);
+    void drawTemperature(const String &temperature, int16_t cx, int16_t y,
+                         uint8_t size, uint16_t background);
     void drawIdlePrompt();
     void cacheAlbumOverlayRow(const uint16_t *pixels, int16_t row,
                               int16_t size);
