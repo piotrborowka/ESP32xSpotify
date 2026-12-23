@@ -44,6 +44,14 @@ extern RoundUI ui;
 #define ENC_SW 20
 #endif
 
+// ALS-PT19 light sensor. GPIO 2 is the only free pin with a usable ADC.
+#define ALS_PIN 2
+
+// AHT30 temperature sensor (I2C). The bus pull-ups keep these strapping pins
+// high at boot, as the ESP32-C3 needs.
+#define I2C_SDA 8
+#define I2C_SCL 9
+
 // Set ENC_DIR_SIGN to 1 if this encoder's physical direction is inverted.
 #ifndef ENC_DIR_SIGN
 #define ENC_DIR_SIGN -1
@@ -107,6 +115,28 @@ extern int currentVolume; // Percent; -1 while unknown or not controllable
 // Configurable Settings
 extern int screensaverTimeout;
 extern int currentBrightness;
+extern bool autoBrightness; // Backlight follows the ALS-PT19
+
+// Backlight range in Auto. The maximum is the safe default for the 3.3V LDO.
+#define AUTO_BRIGHTNESS_MIN 20
+#define AUTO_BRIGHTNESS_MAX 115
+// Sensor output in full darkness, in millivolts. Measured at about 1670 on the
+// reference build; expect a value near 0 on boards that do not bias GPIO 2.
+#ifndef ALS_OFFSET_MV
+#define ALS_OFFSET_MV 1670
+#endif
+// Millivolts above the offset that map to the minimum and maximum level.
+#ifndef ALS_DARK_MV
+#define ALS_DARK_MV 10
+#endif
+#ifndef ALS_BRIGHT_MV
+#define ALS_BRIGHT_MV 330
+#endif
+
+// Added to the AHT30 reading, to correct for heat from the board itself.
+#ifndef TEMP_OFFSET_C
+#define TEMP_OFFSET_C 0.0f
+#endif
 
 // Menu State
 extern int menuIndex;

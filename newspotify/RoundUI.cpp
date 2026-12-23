@@ -152,6 +152,7 @@ void RoundUI::invalidateCache() {
     _lastTotalStr   = "";
     _lastClockTime  = "";
     _lastClockDate  = "";
+    _lastTemperature = "";
     _actionOverlayActive = false;
     _idlePromptDisplayed = false;
     lastAlbumId     = "";
@@ -198,7 +199,8 @@ void RoundUI::updateNowPlaying(
     uint32_t progressMs,
     uint32_t durationMs,
     const String &albumId,
-    const String &coverUrl
+    const String &coverUrl,
+    const String &temperature
 ) {
     bool trackChanged = title != _lastTitle || artist != _lastArtist ||
                         albumId != _lastProgressAlbumId;
@@ -242,6 +244,14 @@ void RoundUI::updateNowPlaying(
         _lastVolumeMode = volumeModeActive;
         _lastPlaying  = isPlaying;
         drawTransportControls(isPlaying, volumeModeActive);
+    }
+
+    // Left side, between the track metadata and the previous button. The area
+    // stays clear of the regions those two erase.
+    if (temperature != _lastTemperature) {
+        _lastTemperature = temperature;
+        _gfx->fillRect(56, 286, 42, 12, COLOR_BG);
+        drawTemperature(temperature, 77, 288, 1, COLOR_BG);
     }
 }
 
@@ -344,6 +354,24 @@ void RoundUI::drawTransportControls(bool isPlaying, bool volumeMode) {
     } else {
         drawRightTriangle(_gfx, 176, 187, cy, 7, COLOR_SPOTIFY_GREEN);
     }
+}
+
+void RoundUI::drawTemperature(const String &temperature, int16_t cx, int16_t y,
+                              uint8_t size, uint16_t background) {
+    if (temperature.length() == 0)
+        return;
+
+    // The built-in font has no UTF-8 degree sign, so it is drawn as a circle.
+    const int16_t charWidth = 6 * size;
+    const int16_t x = cx - (int16_t)(temperature.length() + 2) * charWidth / 2;
+    const int16_t degreeX = x + temperature.length() * charWidth;
+    _gfx->setTextSize(size);
+    _gfx->setTextColor(COLOR_TEXT_MUTED, background);
+    _gfx->setCursor(x, y);
+    _gfx->print(temperature);
+    _gfx->drawCircle(degreeX + 2 * size, y + size, size, COLOR_TEXT_MUTED);
+    _gfx->setCursor(degreeX + charWidth, y);
+    _gfx->print("C");
 }
 
 void RoundUI::drawIdlePrompt() {
@@ -690,9 +718,17 @@ void RoundUI::drawFactoryResetConfirm(bool resetSelected, bool drawFrame) {
     printCentered("Reset", 242, 212, 2);
 }
 
-void RoundUI::updateScreensaverClock(const String &timeStr, const String &dateStr) {
-    if (timeStr == _lastClockTime && dateStr == _lastClockDate)
+void RoundUI::updateScreensaverClock(const String &timeStr, const String &dateStr,
+                                     const String &temperature) {
+    if (timeStr == _lastClockTime && dateStr == _lastClockDate) {
+        // Redraw only the temperature line, so the screen does not flash.
+        if (temperature != _lastTemperature) {
+            _lastTemperature = temperature;
+            _gfx->fillRect(132, 238, 96, 20, 0x0000);
+            drawTemperature(temperature, 180, 240, 2, 0x0000);
+        }
         return;
+    }
     _lastClockTime = timeStr;
     _lastClockDate = dateStr;
     _gfx->fillScreen(0x0000);
@@ -708,6 +744,9 @@ void RoundUI::updateScreensaverClock(const String &timeStr, const String &dateSt
     int16_t dateX = (_gfx->width() - dateStr.length() * 12) / 2;
     _gfx->setCursor(dateX, 205);
     _gfx->print(dateStr);
+
+    _lastTemperature = temperature;
+    drawTemperature(temperature, 180, 240, 2, 0x0000);
 }
 
 String RoundUI::formatMillis(uint32_t ms) {

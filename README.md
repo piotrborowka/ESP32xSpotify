@@ -20,6 +20,7 @@ The parts cost **about 10 USD** in total. There is no PSRAM, no SD card and no c
 - Album art is converted to raw RGB565 on the relay server, so the ESP32-C3 never decodes a JPEG and needs no framebuffer
 - Only the changed parts of the screen are redrawn, so the firmware fits in the C3's RAM
 - A clock screensaver appears when playback is paused; turning or pressing the knob wakes it
+- Optional sensors: automatic backlight brightness (ALS-PT19) and room temperature on the playback and clock screens (AHT30)
 - Diagnostic screens show Wi-Fi status, NTP status, Spotify API status and latency, and device info
 - Adaptive Wi-Fi transmit power: the device starts low to stay cool and raises power only when needed
 - An offline **dummy mode** for testing the display and encoder without Wi-Fi or a Spotify account
@@ -31,8 +32,10 @@ The parts cost **about 10 USD** in total. There is no PSRAM, no SD card and no c
 | ESP32-C3 Super Mini | Any variant with USB-C | ~2–3 USD |
 | 2.1" round TFT, GC9B72, 360x360 | 4-wire SPI, RGB565 | ~5–6 USD |
 | KY-040 rotary encoder module | With push button | ~0.5–1 USD |
+| ALS-PT19 light sensor breakout | Optional, for auto brightness | varies |
+| AHT30 sensor module | Optional, for the temperature readout | varies |
 | Dupont wires / hookup wire | | ~0.5 USD |
-| **Total** | | **≈ 10 USD** |
+| **Total** | Without the optional sensors | **≈ 10 USD** |
 
 Prices are typical AliExpress prices and will vary. You also need a USB-C cable, a 5 V USB power supply, and somewhere to run the relay server (see [Relay server](#relay-server)). Any machine that can run Docker will do, such as a home server, a NAS or a small VPS.
 
@@ -51,8 +54,18 @@ Prices are typical AliExpress prices and will vary. You also need a USB-C cable,
 | KY-040 | DT | 1 |
 | KY-040 | SW | 20 |
 | KY-040 | + / GND | 3V3 / GND |
+| ALS-PT19 (optional) | OUT | 2 |
+| ALS-PT19 (optional) | + / GND | 3V3 / GND |
+| AHT30 (optional) | SDA | 8 |
+| AHT30 (optional) | SCL | 9 |
+| AHT30 (optional) | VIN / GND | 3V3 / GND |
 
-GPIO 2, 8 and 9 are left free on purpose. They are strapping pins on the ESP32-C3, and GPIO 8 also drives the onboard LED. The pin numbers are defined in [newspotify/Globals.h](newspotify/Globals.h).
+GPIO 2, 8 and 9 are strapping pins on the ESP32-C3, so use them only for the sensors above. GPIO 21 is free. Notes on the sensors:
+
+- **AHT30:** the module needs pull-up resistors from SDA and SCL to 3V3, which most modules include. They also keep GPIO 8 and 9 high at boot. GPIO 8 drives the onboard LED too, so the LED may blink during readings. Mount the sensor away from the ESP32, the regulator and the display, or it will read too warm. `TEMP_OFFSET_C` corrects a constant error.
+- **ALS-PT19:** a bare sensor needs a resistor of about 10 kΩ from OUT to GND, which breakouts usually include. Point it at the room and shield it from the display's own light. The sensor output in full darkness differs between boards, so calibrate it: select Auto, cover the sensor, and set `ALS_OFFSET_MV` to the value in the serial log. `ALS_DARK_MV` and `ALS_BRIGHT_MV` set how far above that offset the minimum and maximum brightness are reached.
+
+The pin numbers and these settings are defined in [newspotify/Globals.h](newspotify/Globals.h).
 
 > [!IMPORTANT]
 > The default backlight brightness is **115/255**. That keeps the Super Mini's small 3.3 V regulator inside its thermal limits. Raise it in the menu only if your board and power supply can handle the extra current.
@@ -184,7 +197,7 @@ The firmware is about 1.4 MB, which is too big for the default app partition. Al
 
 In volume mode, the previous/next icons on the screen change to volume down/up icons. Volume mode stays on until you double-click again. Some Spotify devices don't allow remote volume control; turning the knob does nothing there.
 
-**Menu items:** Brightness, Screensaver (5, 15, 30 or 60 s), TX Power, Info, Wi-Fi / NTP, Spotify API, Reboot, Factory Reset, Exit.
+**Menu items:** Brightness (fixed levels or Auto, which needs the ALS-PT19 and never exceeds 115/255), Screensaver (5, 15, 30 or 60 s), TX Power, Info, Wi-Fi / NTP, Spotify API, Reboot, Factory Reset, Exit.
 
 The refresh token, brightness and screensaver timeout are saved to LittleFS. **Factory Reset** asks for confirmation first (Cancel is selected by default), then deletes them together with the saved Wi-Fi credentials and restarts the device. You then set it up again as on [first boot](#4-first-boot).
 
@@ -205,6 +218,7 @@ newspotify/              PlatformIO firmware for the ESP32-C3
 ├── UIManager.*          Screen state machine and status screens
 ├── RoundUI.*            GC9B72 drawing, progress arc, RGB565 album art streaming
 ├── InputManager.cpp     Button debouncing, short, double and long press, menu actions
+├── SensorManager.*      Auto brightness (ALS-PT19) and temperature (AHT30)
 ├── EncoderHandler.*     Interrupt-driven quadrature decoder
 └── qrcode.*             QR code generator
 ```

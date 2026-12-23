@@ -201,9 +201,16 @@ void handleInputs() {
       else if (item == "Spotify API")
         currentMode = MODE_SPOTIFY_STATUS;
       else if (item == "Brightness") {
-        currentBrightness += 51;
-        if (currentBrightness > 255)
+        // Fixed levels, then Auto, then back to the lowest level
+        if (autoBrightness) {
+          autoBrightness = false;
           currentBrightness = 51;
+        } else if (currentBrightness + 51 > 255) {
+          autoBrightness = true;
+          currentBrightness = AUTO_BRIGHTNESS_MAX; // Until the first reading
+        } else {
+          currentBrightness += 51;
+        }
         ui.setBrightness(currentBrightness);
         saveConfig();
       } else if (item == "Screensaver") {

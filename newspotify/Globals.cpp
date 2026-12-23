@@ -42,6 +42,7 @@ int currentVolume = -1; // Unknown until the first poll
 // Settings Defaults
 int screensaverTimeout = 15000; // 15s default
 int currentBrightness = 115;    // Safe default for ESP32-C3 3.3V LDO thermal headroom
+bool autoBrightness = false;
 unsigned long lastInputTime = 0;
 
 // Menu Definition
