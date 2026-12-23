@@ -376,7 +376,7 @@ void drawInfo() {
   gfx->print("Display: GC9B72 360x360");
 
   gfx->setCursor(76, 230);
-  gfx->print("Firmware: ESP32xSpotify v0.5");
+  gfx->print("Firmware: ESP32xSpotify v0.7");
 
   gfx->setTextColor(COLOR_TEXT_MUTED, COLOR_BG);
   gfx->setCursor(102, 280);
